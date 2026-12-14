@@ -56,9 +56,41 @@ notepad.exe $PROFILE
 
 将刚才打印的 [完整 prompt 函数](powershell/prompt.ps1) 复制到文件末尾并保存。如果已有 `function prompt`，先备份旧定义，再替换。重新打开标签页验证。这样设置后可以移动或删除仓库。
 
-PowerShell 中输入命令时的语法配色和灰色预测由 PSReadLine 提供，和提示符分开工作。原机安装了 PSReadLine 2.4.5，配置文件没有额外指定预测样式。可运行 `Get-Module PSReadLine` 查看当前加载的版本。
-
 **可选的代理命令**　原配置里的 [proxy.ps1](powershell/proxy.ps1) 已单独保存。仅当本机有对应代理服务时才需要它。运行 `. .\powershell\proxy.ps1` 加载函数，`set-proxy` 会将当前进程的 HTTP、HTTPS 和 ALL_PROXY 变量指向本机 7897 端口，`unset-proxy` 会清除这些变量，不会恢复先前的值。
+
+## PowerShell 灰色预测与 Tab 补全（可选）
+
+输入命令时的语法配色和灰色预测由 **PSReadLine** 提供，与双行提示符独立工作。原机的 Windows PowerShell 5.1 优先加载了用户目录中的 PSReadLine 2.4.5，系统自带的版本是 2.0.0。在原机的 Windows Terminal 中，即使 `$PROFILE` 没有配置预测，2.4.5 也会默认根据历史命令（`History`）在光标后显示灰色建议（`InlineView`）。
+
+试着执行一次 `Get-ChildItem -Force`，再输入 `Get-Ch`。如果出现灰色建议，在行尾按 `→` 就能接受。按 `Tab` 则会依次补全命令、参数或路径，无需先执行过这条命令。
+
+| 快捷键 | 默认操作 |
+| --- | --- |
+| `→` | 在行尾接受整条预测 |
+| `Tab` | 切换到下一个补全候选项 |
+| `F2` | 在行内预测和列表预测之间切换 |
+| `Ctrl+R` | 反向搜索历史命令 |
+
+在交互式 PowerShell 中查看当前加载的版本、路径和预测设置。
+
+```powershell
+Get-Module PSReadLine | Select-Object Version, Path
+Get-PSReadLineOption | Select-Object PredictionSource, PredictionViewStyle
+```
+
+如果只有旧版，想复现原机效果，可在 Windows PowerShell 中为当前用户安装 2.4.5。安装后重新打开标签页，再运行上面的命令核对。
+
+```powershell
+Install-Module PSReadLine -RequiredVersion 2.4.5 -Scope CurrentUser -Force
+```
+
+如果已显示 `History` 和 `InlineView`，无需修改配置。要固定这两项设置，可将以下几行加入 `$PROFILE`。
+
+```powershell
+Import-Module PSReadLine
+Set-PSReadLineOption -PredictionSource History
+Set-PSReadLineOption -PredictionViewStyle InlineView
+```
 
 ## 让 CMD 每次启动都生效
 
@@ -81,7 +113,7 @@ $value = '$E[1F$E[1;32mCMD$E[0m $E[1;34m$P$E[0m$_$E[1;33m$G$E[0m '
 
 ## 恢复原状
 
-- **PowerShell**　从 `$PROFILE` 移除添加的函数，或还原之前备份的定义。
+- **PowerShell**　从 `$PROFILE` 移除添加的函数和可选的 PSReadLine 配置，或还原之前备份的定义。删除配置会恢复模块的默认行为，灰色预测可能仍会出现。
 - **CMD**　如果之前有用户级 `PROMPT`，用原值替换上文的 `$value` 并重新写入。如果之前没有，在 PowerShell 运行 `[Environment]::SetEnvironmentVariable('PROMPT', $null, 'User')`。重新启动终端。
 - **字体**　在 Windows Terminal 的外观设置里恢复原字体。如不再使用，可在 Windows 的「设置 → 个性化 → 字体」中卸载。
 
